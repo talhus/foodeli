@@ -1,0 +1,15 @@
+.git
+.gitignore
+README.md
+PROGRESS.md
+INTERVIEW_PREP.md
+.env
+.env.*
+web/
+bin/
+tmp/
+coverage.out
+*.out
+*.test
+*.log
+.DS_Store
