@@ -1,5 +1,15 @@
 # Foodeli
 
+## Live Demo
+**Live App:** https://foodeli.talhus.dev — Full-stack food delivery marketplace (Go Modular Monolith + Next.js) with live checkout integrated into [TyrFintech](https://tyraft.talhus.dev).
+
+**Quick Try (30s):**
+- Open the Sign In modal and use **1-Click Access** (`customer@foodeli.fi`, `merchant@foodeli.fi`, or `admin@foodeli.fi` — password `password123`).
+- Add menu items from a restaurant to your cart and open **Checkout**.
+- Pay via **TyrFintech Hosted Checkout** or **Direct Card** (pre-filled test card `5555444433332222`, `12/28`, CVV `123`) and watch real-time order updates via SSE.
+
+---
+
 Foodeli is a full-stack food delivery and marketplace platform built with a Go Modular Monolith backend and a Next.js (App Router) TypeScript frontend. The architecture prioritizes domain isolation, minor-unit financial precision, transactional event reliability via the Outbox Pattern, real-time notifications over Server-Sent Events (SSE), and B2B payment gateway integration with TyrFintech.
 
 ---
