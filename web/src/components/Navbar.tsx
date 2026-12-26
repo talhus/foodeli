@@ -32,9 +32,6 @@ export function Navbar() {
               <UtensilsCrossed className="h-5 w-5" />
             </div>
             <span className="font-bold text-xl tracking-tight">Foodeli</span>
-            <span className="hidden sm:inline-block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
-              Modular Monolith
-            </span>
           </Link>
 
           {/* Navigation Links */}

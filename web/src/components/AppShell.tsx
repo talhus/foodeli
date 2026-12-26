@@ -26,9 +26,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="flex-1 container py-8">{children}</main>
-      <footer className="border-t py-6 text-center text-xs text-muted-foreground">
-        Foodeli Marketplace & Delivery Platform &bull; Modular Monolith &bull; Go + Next.js
-      </footer>
 
       {/* Global Overlays */}
       <CartDrawer />
