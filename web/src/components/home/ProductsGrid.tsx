@@ -9,10 +9,18 @@ interface ProductsGridProps {
   products: Product[];
   isLoading: boolean;
   isCartLoading: boolean;
+  canAddToCart?: boolean;
   onAddToCart: (product: Product) => void;
 }
 
-export function ProductsGrid({ store, products, isLoading, isCartLoading, onAddToCart }: ProductsGridProps) {
+export function ProductsGrid({
+  store,
+  products,
+  isLoading,
+  isCartLoading,
+  canAddToCart = true,
+  onAddToCart,
+}: ProductsGridProps) {
   return (
     <section className="space-y-5 pt-4 border-t">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -47,6 +55,7 @@ export function ProductsGrid({ store, products, isLoading, isCartLoading, onAddT
               key={product.id}
               product={product}
               isCartLoading={isCartLoading}
+              canAddToCart={canAddToCart}
               onAddToCart={onAddToCart}
             />
           ))}

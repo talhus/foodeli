@@ -8,10 +8,16 @@ import { Plus } from "lucide-react";
 interface ProductCatalogCardProps {
   product: Product;
   isCartLoading: boolean;
+  canAddToCart?: boolean;
   onAddToCart: (product: Product) => void;
 }
 
-export function ProductCatalogCard({ product, isCartLoading, onAddToCart }: ProductCatalogCardProps) {
+export function ProductCatalogCard({
+  product,
+  isCartLoading,
+  canAddToCart = true,
+  onAddToCart,
+}: ProductCatalogCardProps) {
   const isOutOfStock = product.stock <= 0;
 
   return (
@@ -39,15 +45,17 @@ export function ProductCatalogCard({ product, isCartLoading, onAddToCart }: Prod
           </span>
         </div>
 
-        <Button
-          size="sm"
-          disabled={isOutOfStock || isCartLoading}
-          onClick={() => onAddToCart(product)}
-          className="flex items-center gap-1.5 font-medium"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add</span>
-        </Button>
+        {canAddToCart && (
+          <Button
+            size="sm"
+            disabled={isOutOfStock || isCartLoading}
+            onClick={() => onAddToCart(product)}
+            className="flex items-center gap-1.5 font-medium"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Add</span>
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );

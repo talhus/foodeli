@@ -17,10 +17,11 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v
 
 export function useNotifications() {
   const { user, token } = useAuthStore();
+  const userId = user?.id;
 
   useEffect(() => {
     // Only establish SSE stream when user is authenticated with a token
-    if (!user || !token) return;
+    if (!userId || !token) return;
 
     const streamUrl = `${API_BASE}/notifications/stream?token=${encodeURIComponent(token)}`;
     const eventSource = new EventSource(streamUrl);
@@ -75,5 +76,5 @@ export function useNotifications() {
       eventSource.close();
       console.log("[SSE] Closed notification stream connection");
     };
-  }, [user, token]);
+  }, [userId, token]);
 }

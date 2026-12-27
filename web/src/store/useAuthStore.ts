@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { User } from "@/types/api";
 import { api } from "@/lib/api";
+import { useNotificationStore } from "@/store/useNotificationStore";
 
 interface AuthState {
   user: User | null;
@@ -72,6 +73,10 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         if (typeof window !== "undefined") {
           localStorage.removeItem("foodeli_token");
+        }
+        useNotificationStore.getState().clearAll();
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("foodeli_notifications");
         }
         api.auth.logout().catch(() => {});
         set({ user: null, token: null, isAuthenticated: false });

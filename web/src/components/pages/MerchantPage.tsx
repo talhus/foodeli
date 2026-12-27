@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { Store, Order, Product, OrderStatus } from "@/types/api";
 import { useAuthStore } from "@/store/useAuthStore";
+import type { NotificationEvent } from "@/hooks/useNotifications";
 import { MerchantHeader } from "@/components/merchant/MerchantHeader";
 import { MerchantKPIs } from "@/components/merchant/MerchantKPIs";
 import { MerchantTabsNav } from "@/components/merchant/MerchantTabsNav";
@@ -37,8 +38,10 @@ export function MerchantPage() {
   const [deletingProduct, setDeletingProduct] = useState<Product | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  const loadData = async () => {
-    setIsLoading(true);
+  const loadData = async (silent = false) => {
+    if (!silent) {
+      setIsLoading(true);
+    }
     try {
       const myStore = await api.stores.getMyStore().catch(() => null);
       setStore(myStore);
@@ -51,7 +54,9 @@ export function MerchantPage() {
         setProducts(p || []);
       }
     } finally {
-      setIsLoading(false);
+      if (!silent) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -68,8 +73,11 @@ export function MerchantPage() {
 
   // Auto-refresh merchant kitchen orders in real-time when SSE notification arrives
   useEffect(() => {
-    const handleNotification = () => {
-      loadData();
+    const handleNotification = (event: Event) => {
+      const customEvent = event as CustomEvent<NotificationEvent>;
+      if (customEvent.detail?.type === "order.created") {
+        loadData(true);
+      }
     };
     window.addEventListener("foodeli:notification", handleNotification);
     return () => window.removeEventListener("foodeli:notification", handleNotification);
@@ -169,7 +177,7 @@ export function MerchantPage() {
     <div className="max-w-6xl mx-auto space-y-8">
       <MerchantHeader
         store={store}
-        onRefresh={loadData}
+        onRefresh={() => loadData()}
         onAddDish={() => {
           setEditingProduct(null);
           setIsProductModalOpen(true);

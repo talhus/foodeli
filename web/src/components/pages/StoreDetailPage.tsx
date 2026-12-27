@@ -34,7 +34,8 @@ export function StoreDetailPage({ storeId }: StoreDetailPageProps) {
 
   const requestIdRef = useRef(0);
   const { addItem, isLoading: isCartLoading } = useCartStore();
-  const { isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
+  const canAddToCart = !user || (user.role !== "merchant" && user.role !== "admin");
 
   const loadStoreData = useCallback(async () => {
     const requestId = ++requestIdRef.current;
@@ -85,6 +86,7 @@ export function StoreDetailPage({ storeId }: StoreDetailPageProps) {
   }, [loadStoreData]);
 
   const handleAddToCart = async (product: Product) => {
+    if (!canAddToCart) return;
     if (!isAuthenticated) {
       toast.info("Please sign in to add items to your cart");
       setAuthModalOpen(true);
@@ -174,6 +176,7 @@ export function StoreDetailPage({ storeId }: StoreDetailPageProps) {
           products={products}
           isLoading={false}
           isCartLoading={isCartLoading}
+          canAddToCart={canAddToCart}
           onAddToCart={handleAddToCart}
         />
       )}
