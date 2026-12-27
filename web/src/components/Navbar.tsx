@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ShoppingBag, UtensilsCrossed, User as UserIcon, Store, LogOut, ClipboardList, ShieldAlert } from "lucide-react";
 import { AuthModal } from "@/components/AuthModal";
+import { NotificationBell } from "@/components/NotificationBell";
 
 export function Navbar() {
   const { user, isAuthenticated, logout } = useAuthStore();
@@ -90,6 +91,7 @@ export function Navbar() {
             {/* Auth Actions */}
             {isAuthenticated ? (
               <div className="flex items-center space-x-2 pl-2">
+                <NotificationBell />
                 <div className="hidden sm:flex flex-col text-right">
                   <span className="text-xs font-semibold leading-none">{user?.email}</span>
                   <span className="text-[10px] capitalize text-muted-foreground">{user?.role}</span>

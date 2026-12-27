@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { useAuthStore } from "@/store/useAuthStore";
+import { useNotificationStore } from "@/store/useNotificationStore";
 
 export interface NotificationEvent {
   type: "order.created" | "payment.succeeded" | string;
@@ -31,6 +32,14 @@ export function useNotifications() {
     eventSource.addEventListener("message", (e) => {
       try {
         const data: NotificationEvent = JSON.parse(e.data);
+
+        useNotificationStore.getState().addNotification({
+          type: data.type,
+          title: data.title,
+          message: data.message,
+          order_id: data.order_id,
+          created_at: data.created_at,
+        });
 
         if (data.type === "order.created") {
           toast.info(data.title || "Order Created", {
