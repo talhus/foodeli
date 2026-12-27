@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"foodeli/platform/events"
 	"foodeli/platform/outbox"
+	"sort"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -57,7 +58,14 @@ func (r *PostgresRepository) CreateOrder(ctx context.Context, order *Order) (*Or
 	//query for check product, stock deduction and price snapshot
 	deductStockQuery := `UPDATE products SET stock=stock-$1, updated_at=NOW() WHERE id=$2 AND stock>=$1 AND deleted_at IS NULL`
 
-	for _, item := range order.Items {
+	// Sort a copy of items by ProductID so concurrent multi-item orders acquire row locks in deterministic order.
+	sortedItems := make([]OrderItem, len(order.Items))
+	copy(sortedItems, order.Items)
+	sort.Slice(sortedItems, func(i, j int) bool {
+		return sortedItems[i].ProductID.String() < sortedItems[j].ProductID.String()
+	})
+
+	for _, item := range sortedItems {
 		cmdTag, err := tx.Exec(ctx, deductStockQuery, item.Quantity, item.ProductID)
 		if err != nil {
 			return nil, err

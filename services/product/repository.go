@@ -47,7 +47,7 @@ func (r *PostgresRepository) GetById(ctx context.Context, id uuid.UUID) (*Produc
 
 // LIST BY STORE ID
 func (r *PostgresRepository) ListByStoreId(ctx context.Context, storeId uuid.UUID) ([]Product, error) {
-	query := `SELECT id,store_id,name,description,price,stock,created_at,updated_at,deleted_at FROM products WHERE store_id = $1 and deleted_at is null`
+	query := `SELECT id,store_id,name,description,price,stock,created_at,updated_at,deleted_at FROM products WHERE store_id = $1 and deleted_at is null ORDER BY id ASC`
 	rows, err := r.pool.Query(ctx, query, storeId)
 	if err != nil {
 		return nil, err
