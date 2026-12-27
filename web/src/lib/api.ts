@@ -176,6 +176,10 @@ export const api = {
         method: "PATCH",
         body: JSON.stringify({ status }),
       }),
+    simulateDemoOrder: () =>
+      request<Order>("/orders/demo/simulate", {
+        method: "POST",
+      }),
   },
 
   // Payments

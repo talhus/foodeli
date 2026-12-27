@@ -6,12 +6,10 @@ import { StoreCard } from "./StoreCard";
 
 interface StoresGridProps {
   stores: Store[];
-  selectedStore: Store | null;
   isLoading: boolean;
-  onSelectStore: (store: Store) => void;
 }
 
-export function StoresGrid({ stores, selectedStore, isLoading, onSelectStore }: StoresGridProps) {
+export function StoresGrid({ stores, isLoading }: StoresGridProps) {
   return (
     <section className="space-y-4">
       <div className="flex items-center justify-between">
@@ -36,12 +34,7 @@ export function StoresGrid({ stores, selectedStore, isLoading, onSelectStore }: 
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {stores.map((store) => (
-            <StoreCard
-              key={store.id}
-              store={store}
-              isSelected={selectedStore?.id === store.id}
-              onSelect={onSelectStore}
-            />
+            <StoreCard key={store.id} store={store} />
           ))}
         </div>
       )}

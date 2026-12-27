@@ -29,6 +29,7 @@ export function MerchantPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isSimulating, setIsSimulating] = useState(false);
 
   // Modals state
   const [isProductModalOpen, setIsProductModalOpen] = useState(false);
@@ -79,6 +80,17 @@ export function MerchantPage() {
     setStore(s);
     toast.success("Storefront successfully registered!");
     await loadData();
+  };
+
+  const handleSimulateOrder = async () => {
+    setIsSimulating(true);
+    try {
+      await api.orders.simulateDemoOrder();
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "Failed to simulate live order");
+    } finally {
+      setIsSimulating(false);
+    }
   };
 
   const handleUpdateStatus = async (orderId: string, status: OrderStatus) => {
@@ -162,6 +174,9 @@ export function MerchantPage() {
           setEditingProduct(null);
           setIsProductModalOpen(true);
         }}
+        isDemoMerchant={user?.email === "merchant@foodeli.fi"}
+        isSimulating={isSimulating}
+        onSimulateOrder={handleSimulateOrder}
       />
       <MerchantKPIs
         totalRevenue={metrics.totalRevenue}
