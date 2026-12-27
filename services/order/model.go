@@ -16,6 +16,12 @@ const (
 	StatusCancelled = "CANCELLED"
 )
 
+// Demo Simulation Constants
+const (
+	DemoMerchantEmail = "merchant@foodeli.fi"
+	DemoCustomerID    = "faf0ba0b-192a-4c82-9bd8-50c82f238dad"
+)
+
 // Domain Errors
 var (
 	ErrOrderNotFound           = errors.New("order not found")
@@ -25,6 +31,7 @@ var (
 	ErrUnauthorizedOrderAccess = errors.New("unauthorized order access")
 	ErrStoreNotFound           = errors.New("store not found")
 	ErrEmptyOrder              = errors.New("order must contain at least one item")
+	ErrDemoSimulationForbidden = errors.New("demo simulation is restricted to the demo merchant account")
 )
 
 // Order represents an order placed by a customer in a specific store.
@@ -32,6 +39,7 @@ type Order struct {
 	ID              uuid.UUID   `json:"id"`
 	UserID          uuid.UUID   `json:"user_id"`
 	StoreID         uuid.UUID   `json:"store_id"`
+	MerchantID      uuid.UUID   `json:"-"` // transient; populated during creation for outbox event payload
 	DeliveryAddress string      `json:"delivery_address"`
 	TotalAmount     int64       `json:"total_amount"` // minor units (cents)
 	Status          string      `json:"status"`

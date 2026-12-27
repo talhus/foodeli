@@ -9,6 +9,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/google/uuid"
 	amqp "github.com/rabbitmq/amqp091-go"
 )
 
@@ -128,16 +129,36 @@ func (c *Consumer) handleMessage(msg amqp.Delivery) {
 			return
 		}
 
+		shortID := payload.OrderID.String()[:8]
+
 		eventData, err := json.Marshal(NotificationEvent{
 			Type:      "order.created",
 			Title:     "Order Placed",
-			Message:   fmt.Sprintf("Your order #%s has been placed successfully!", payload.OrderID.String()[:8]),
+			Message:   fmt.Sprintf("Your order #%s has been placed successfully!", shortID),
 			OrderID:   payload.OrderID.String(),
 			CreatedAt: payload.OccurredAt,
 		})
 		if err == nil {
 			c.hub.SendToUser(payload.UserID, eventData)
 			log.Printf("[Notification] Dispatched %s to user %s (order: %s)", msg.RoutingKey, payload.UserID, payload.OrderID)
+		}
+
+		if payload.MerchantID != uuid.Nil {
+			itemLabel := "items"
+			if payload.ItemCount == 1 {
+				itemLabel = "item"
+			}
+			merchantEventData, err := json.Marshal(NotificationEvent{
+				Type:      "order.created",
+				Title:     "New Incoming Order",
+				Message:   fmt.Sprintf("New order #%s (€%.2f, %d %s) arrived in kitchen.", shortID, float64(payload.TotalAmount)/100.0, payload.ItemCount, itemLabel),
+				OrderID:   payload.OrderID.String(),
+				CreatedAt: payload.OccurredAt,
+			})
+			if err == nil {
+				c.hub.SendToUser(payload.MerchantID, merchantEventData)
+				log.Printf("[Notification] Dispatched %s to merchant %s (order: %s)", msg.RoutingKey, payload.MerchantID, payload.OrderID)
+			}
 		}
 
 	case events.PaymentSucceededRoutingKey:

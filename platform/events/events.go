@@ -17,6 +17,7 @@ type OrderCreatedPayload struct {
 	OrderID         uuid.UUID `json:"order_id"`
 	UserID          uuid.UUID `json:"user_id"`
 	StoreID         uuid.UUID `json:"store_id"`
+	MerchantID      uuid.UUID `json:"merchant_id,omitempty"`
 	TotalAmount     int64     `json:"total_amount"` 
 	DeliveryAddress string    `json:"delivery_address"`
 	ItemCount       int       `json:"item_count"`

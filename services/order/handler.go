@@ -20,7 +20,7 @@ func NewHandler(service Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) RegisterRoutes(r *gin.RouterGroup, authMW gin.HandlerFunc) {
+func (h *Handler) RegisterRoutes(r *gin.RouterGroup, authMW gin.HandlerFunc, rateLimiters ...gin.HandlerFunc) {
 	orders := r.Group("/orders")
 	orders.Use(authMW)
 
@@ -30,6 +30,12 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup, authMW gin.HandlerFunc) {
 
 	// Merchant endpoints
 	orders.GET("/merchant/mine", middleware.RequireRole("merchant"), h.ListMerchantOrders)
+	demoSimulateHandlers := []gin.HandlerFunc{middleware.RequireRole("merchant")}
+	if len(rateLimiters) > 0 && rateLimiters[0] != nil {
+		demoSimulateHandlers = append(demoSimulateHandlers, rateLimiters[0])
+	}
+	demoSimulateHandlers = append(demoSimulateHandlers, h.SimulateDemoOrder)
+	orders.POST("/demo/simulate", demoSimulateHandlers...)
 	orders.PATCH("/:id/status", middleware.RequireRole("merchant"), h.UpdateOrderStatus)
 
 	// Single order detail (Customer, Merchant, Admin)
@@ -300,4 +306,56 @@ func (h *Handler) UpdateOrderStatus(c *gin.Context) {
 	}
 
 	response.Success(c, 200, order)
+}
+
+// SimulateDemoOrder godoc
+// @Summary Simulate a live incoming order (demo merchant only)
+// @Description Creates a real order through PostgreSQL -> Outbox -> RabbitMQ -> SSE for recruiter demos
+// @Tags Orders
+// @Produce json
+// @Security BearerAuth
+// @Success 201 {object} response.Response{data=Order}
+// @Failure 400 {object} response.Response
+// @Failure 401 {object} response.Response
+// @Failure 403 {object} response.Response
+// @Failure 404 {object} response.Response
+// @Failure 500 {object} response.Response
+// @Router /orders/demo/simulate [post]
+func (h *Handler) SimulateDemoOrder(c *gin.Context) {
+	merchantID, ok := middleware.GetUserID(c)
+	if !ok {
+		response.Unauthorized(c, "Unauthorized")
+		return
+	}
+
+	emailVal, exists := c.Get(middleware.CtxUserEmail)
+	email, ok := emailVal.(string)
+	if !exists || !ok || email != DemoMerchantEmail {
+		response.Forbidden(c, "Demo simulation is restricted to the demo merchant account")
+		return
+	}
+
+	order, err := h.service.SimulateDemoOrder(c, merchantID, email)
+	if err != nil {
+		if errors.Is(err, ErrDemoSimulationForbidden) {
+			response.Forbidden(c, "Demo simulation is restricted to the demo merchant account")
+			return
+		}
+		if errors.Is(err, store.ErrStoreNotFound) || errors.Is(err, ErrStoreNotFound) {
+			response.NotFound(c, "Store not found for this merchant")
+			return
+		}
+		if errors.Is(err, ErrProductNotFound) {
+			response.NotFound(c, "One or more products were not found in this store")
+			return
+		}
+		if errors.Is(err, ErrInsufficientStock) {
+			response.BadRequest(c, "No active in-stock products available to simulate an order")
+			return
+		}
+		response.InternalServerError(c, "Failed to simulate demo order: "+err.Error())
+		return
+	}
+
+	response.Success(c, 201, order)
 }

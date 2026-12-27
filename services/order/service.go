@@ -16,6 +16,7 @@ type Service interface {
 	ListMerchantOrders(ctx context.Context, merchantID uuid.UUID) ([]Order, error)
 	UpdateOrderStatus(ctx context.Context, merchantID, orderID uuid.UUID, newStatus string) (*Order, error)
 	MarkOrderPaid(ctx context.Context, orderID uuid.UUID) error
+	SimulateDemoOrder(ctx context.Context, merchantID uuid.UUID, merchantEmail string) (*Order, error)
 }
 
 type StoreChecker interface {
@@ -25,6 +26,7 @@ type StoreChecker interface {
 
 type ProductChecker interface {
 	GetProductById(ctx context.Context, id uuid.UUID) (*product.Product, error)
+	ListProductsByStoreId(ctx context.Context, storeId uuid.UUID) ([]product.Product, error)
 }
 
 type EventPublisher interface {
@@ -85,7 +87,8 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID uuid.UUID, req *C
 	}
 
 	//check shop
-	if _, err := s.storeChecker.GetStore(ctx, req.StoreID); err != nil {
+	st, err := s.storeChecker.GetStore(ctx, req.StoreID)
+	if err != nil {
 		return nil, ErrStoreNotFound
 	}
 
@@ -130,6 +133,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID uuid.UUID, req *C
 		ID:              orderID,
 		UserID:          userID,
 		StoreID:         req.StoreID,
+		MerchantID:      st.MerchantID,
 		DeliveryAddress: req.DeliveryAddress,
 		TotalAmount:     totalAmount,
 		Status:          StatusPending,
@@ -149,6 +153,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userID uuid.UUID, req *C
 			OrderID:         createOrder.ID,
 			UserID:          createOrder.UserID,
 			StoreID:         createOrder.StoreID,
+			MerchantID:      st.MerchantID,
 			TotalAmount:     createOrder.TotalAmount,
 			DeliveryAddress: createOrder.DeliveryAddress,
 			ItemCount:       len(createOrder.Items),
@@ -211,6 +216,55 @@ func (s *OrderService) MarkOrderPaid(ctx context.Context, orderID uuid.UUID) err
 		return ErrInvalidOrderStatus
 	}
 	return s.repository.UpdateStatus(ctx, orderID, StatusConfirmed)
+}
+
+// SimulateDemoOrder creates a real end-to-end order for the seeded demo merchant so it flows
+// through PostgreSQL -> Outbox -> RabbitMQ -> NotificationHub -> SSE.
+func (s *OrderService) SimulateDemoOrder(ctx context.Context, merchantID uuid.UUID, merchantEmail string) (*Order, error) {
+	if merchantEmail != DemoMerchantEmail {
+		return nil, ErrDemoSimulationForbidden
+	}
+
+	st, err := s.storeChecker.GetMerchantStore(ctx, merchantID)
+	if err != nil {
+		return nil, err
+	}
+
+	products, err := s.productChecker.ListProductsByStoreId(ctx, st.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	inStock := make([]product.Product, 0, len(products))
+	for _, p := range products {
+		if p.Stock > 0 {
+			inStock = append(inStock, p)
+		}
+	}
+	if len(inStock) == 0 {
+		return nil, ErrInsufficientStock
+	}
+
+	limit := 2
+	if len(inStock) < limit {
+		limit = len(inStock)
+	}
+	items := make([]OrderItemRequest, 0, limit)
+	for i := 0; i < limit; i++ {
+		items = append(items, OrderItemRequest{
+			ProductID: inStock[i].ID,
+			Quantity:  1,
+		})
+	}
+
+	demoCustomerID := uuid.MustParse(DemoCustomerID)
+	req := &CreateOrderRequest{
+		StoreID:         st.ID,
+		DeliveryAddress: "Mannerheimintie 14, 00100 Helsinki",
+		Items:           items,
+	}
+
+	return s.CreateOrder(ctx, demoCustomerID, req, "")
 }
 
 // helper

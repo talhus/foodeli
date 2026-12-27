@@ -21,9 +21,10 @@ import (
 
 // RateLimiters holds rate limiter middlewares for sensitive endpoints.
 type RateLimiters struct {
-	LoginLimiter    gin.HandlerFunc
-	RegisterLimiter gin.HandlerFunc
-	WebhookLimiter  gin.HandlerFunc
+	LoginLimiter        gin.HandlerFunc
+	RegisterLimiter     gin.HandlerFunc
+	WebhookLimiter      gin.HandlerFunc
+	DemoSimulateLimiter gin.HandlerFunc
 }
 
 func NewRouter(
@@ -61,7 +62,7 @@ func NewRouter(
 	authHandler.RegisterRoutes(v1, authMiddleware, limiters.LoginLimiter, limiters.RegisterLimiter)
 	storeHandler.RegisterRoutes(v1, authMiddleware)
 	productHandler.RegisterRoutes(v1, authMiddleware)
-	orderHandler.RegisterRoutes(v1, authMiddleware)
+	orderHandler.RegisterRoutes(v1, authMiddleware, limiters.DemoSimulateLimiter)
 	paymentHandler.RegisterRoutes(v1, authMiddleware, limiters.WebhookLimiter)
 	cartHandler.RegisterRoutes(v1, authMiddleware)
 	notificationHandler.RegisterRoutes(v1, authMiddleware)

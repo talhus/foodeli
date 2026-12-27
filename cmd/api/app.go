@@ -141,6 +141,11 @@ func setupRouter(cfg *config.Config, res *Resources, notifHub *notification.Hub)
 			Limit:  30,
 			Window: 1 * time.Minute,
 		}),
+		DemoSimulateLimiter: middleware.RateLimiter(res.Redis, middleware.RateLimiterConfig{
+			Prefix: "orders:demo_simulate",
+			Limit:  10,
+			Window: 1 * time.Minute,
+		}),
 	}
 
 	return NewRouter(authHandler, storeHandler, productHandler, orderHandler, paymentHandler, cartHandler, notificationHandler, authMiddleware, rateLimiters, cfg.CORSAllowedOrigins)

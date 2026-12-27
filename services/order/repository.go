@@ -105,6 +105,7 @@ func (r *PostgresRepository) CreateOrder(ctx context.Context, order *Order) (*Or
 			OrderID:         order.ID,
 			UserID:          order.UserID,
 			StoreID:         order.StoreID,
+			MerchantID:      order.MerchantID,
 			TotalAmount:     order.TotalAmount,
 			DeliveryAddress: order.DeliveryAddress,
 			ItemCount:       len(order.Items),
