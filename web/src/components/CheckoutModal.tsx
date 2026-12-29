@@ -2,13 +2,25 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useCartStore } from "@/store/useCartStore";
 import { formatCurrency } from "@/lib/utils";
 import { api, ApiError } from "@/lib/api";
-import { CreditCard, Wallet, AlertCircle, CheckCircle2, Loader2, ArrowRight } from "lucide-react";
+import {
+  CreditCard,
+  Wallet,
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
 
 interface CheckoutModalProps {
   open: boolean;
@@ -19,8 +31,12 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
   const router = useRouter();
   const { cart, clearCart } = useCartStore();
 
-  const [address, setAddress] = useState("Kruisstraat 42, 1012 CR Amsterdam");
-  const [paymentMethod, setPaymentMethod] = useState<"TYR_FINTECH" | "CREDIT_CARD">("TYR_FINTECH");
+  const [address, setAddress] = useState(
+    "Mannerheimintie 20, 00100 Helsinki, Finland",
+  );
+  const [paymentMethod, setPaymentMethod] = useState<
+    "TYR_FINTECH" | "CREDIT_CARD"
+  >("TYR_FINTECH");
 
   // Direct Card fields
   const [cardNumber, setCardNumber] = useState("5555444433332222");
@@ -68,7 +84,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
         });
 
         await clearCart();
-        setSuccess(`Payment approved! Order #${order.id.slice(0, 8)} confirmed.`);
+        setSuccess(
+          `Payment approved! Order #${order.id.slice(0, 8)} confirmed.`,
+        );
         setTimeout(() => {
           onOpenChange(false);
           router.push(`/orders`);
@@ -76,7 +94,10 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
       }
     } catch (err: unknown) {
       if (err instanceof ApiError && err.status === 402) {
-        setError(err.message || "Card declined. Please check card details or use TyrFintech Wallet.");
+        setError(
+          err.message ||
+            "Card declined. Please check card details or use TyrFintech Wallet.",
+        );
       } else if (err instanceof Error) {
         setError(err.message || "Checkout failed. Please try again.");
       } else {
@@ -93,7 +114,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
         <DialogTitle className="text-xl">Checkout & Payment</DialogTitle>
         <DialogDescription>
           Complete your order with {cart.store_name || "restaurant"}. Total:{" "}
-          <strong className="text-foreground">{formatCurrency(cart.total_amount)}</strong>
+          <strong className="text-foreground">
+            {formatCurrency(cart.total_amount)}
+          </strong>
         </DialogDescription>
       </DialogHeader>
 
@@ -143,7 +166,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
             >
               <Wallet className="h-5 w-5 mb-1.5" />
               <span>TyrFintech Wallet</span>
-              <span className="text-[10px] text-muted-foreground">Hosted Checkout</span>
+              <span className="text-[10px] text-muted-foreground">
+                Hosted Checkout
+              </span>
             </button>
 
             <button
@@ -157,7 +182,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
             >
               <CreditCard className="h-5 w-5 mb-1.5" />
               <span>Direct Card</span>
-              <span className="text-[10px] text-muted-foreground">Instant Processing</span>
+              <span className="text-[10px] text-muted-foreground">
+                Instant Processing
+              </span>
             </button>
           </div>
         </div>
@@ -166,7 +193,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
         {paymentMethod === "CREDIT_CARD" && (
           <div className="space-y-3 rounded-lg border bg-muted/30 p-3 animate-in fade-in duration-150">
             <div>
-              <label className="text-[11px] font-medium text-muted-foreground">Card Number</label>
+              <label className="text-[11px] font-medium text-muted-foreground">
+                Card Number
+              </label>
               <Input
                 value={cardNumber}
                 onChange={(e) => setCardNumber(e.target.value)}
@@ -177,7 +206,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
               />
             </div>
             <div>
-              <label className="text-[11px] font-medium text-muted-foreground">Cardholder Name</label>
+              <label className="text-[11px] font-medium text-muted-foreground">
+                Cardholder Name
+              </label>
               <Input
                 value={cardHolder}
                 onChange={(e) => setCardHolder(e.target.value)}
@@ -188,7 +219,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
             </div>
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground">Month (MM)</label>
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Month (MM)
+                </label>
                 <Input
                   value={expireMonth}
                   onChange={(e) => setExpireMonth(e.target.value)}
@@ -199,7 +232,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground">Year (YY)</label>
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  Year (YY)
+                </label>
                 <Input
                   value={expireYear}
                   onChange={(e) => setExpireYear(e.target.value)}
@@ -210,7 +245,9 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
                 />
               </div>
               <div>
-                <label className="text-[11px] font-medium text-muted-foreground">CVV</label>
+                <label className="text-[11px] font-medium text-muted-foreground">
+                  CVV
+                </label>
                 <Input
                   value={cvv}
                   onChange={(e) => setCvv(e.target.value)}
@@ -225,7 +262,11 @@ export function CheckoutModal({ open, onOpenChange }: CheckoutModalProps) {
         )}
 
         {/* Submit Button */}
-        <Button type="submit" className="w-full mt-4 h-11 text-base font-semibold" disabled={isLoading}>
+        <Button
+          type="submit"
+          className="w-full mt-4 h-11 text-base font-semibold"
+          disabled={isLoading}
+        >
           {isLoading ? (
             <span className="flex items-center gap-2">
               <Loader2 className="h-5 w-5 animate-spin" />

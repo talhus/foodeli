@@ -131,17 +131,17 @@ func (c *Consumer) handleMessage(msg amqp.Delivery) {
 
 		shortID := payload.OrderID.String()[:8]
 
-		eventData, err := json.Marshal(NotificationEvent{
-			Type:      "order.created",
-			Title:     "Order Placed",
-			Message:   fmt.Sprintf("Your order #%s has been placed successfully!", shortID),
-			OrderID:   payload.OrderID.String(),
-			CreatedAt: payload.OccurredAt,
-		})
-		if err == nil {
-			c.hub.SendToUser(payload.UserID, eventData)
-			log.Printf("[Notification] Dispatched %s to user %s (order: %s)", msg.RoutingKey, payload.UserID, payload.OrderID)
-		}
+		// eventData, err := json.Marshal(NotificationEvent{
+		// 	Type:      "order.created",
+		// 	Title:     "Order Placed",
+		// 	Message:   fmt.Sprintf("Your order #%s has been placed successfully!", shortID),
+		// 	OrderID:   payload.OrderID.String(),
+		// 	CreatedAt: payload.OccurredAt,
+		// })
+		// if err == nil {
+		// 	c.hub.SendToUser(payload.UserID, eventData)
+		// 	log.Printf("[Notification] Dispatched %s to user %s (order: %s)", msg.RoutingKey, payload.UserID, payload.OrderID)
+		// }
 
 		if payload.MerchantID != uuid.Nil {
 			itemLabel := "items"
@@ -170,8 +170,8 @@ func (c *Consumer) handleMessage(msg amqp.Delivery) {
 
 		eventData, err := json.Marshal(NotificationEvent{
 			Type:      "payment.succeeded",
-			Title:     "Payment Successful",
-			Message:   fmt.Sprintf("Payment of €%.2f received for order #%s.", float64(payload.Amount)/100.0, payload.OrderID.String()[:8]),
+			Title:     "Order Confirmed",
+			Message:   fmt.Sprintf("Your order #%s has been placed! Payment of €%.2f received.", payload.OrderID.String()[:8], float64(payload.Amount)/100.0),
 			OrderID:   payload.OrderID.String(),
 			CreatedAt: payload.OccurredAt,
 		})

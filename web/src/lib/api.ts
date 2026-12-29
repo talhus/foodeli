@@ -1,6 +1,16 @@
-import { AuthResponse, Cart, Order, Product, Store, User, CheckoutSessionResponse, OrderStatus } from "@/types/api";
+import {
+  AuthResponse,
+  Cart,
+  Order,
+  Product,
+  Store,
+  User,
+  CheckoutSessionResponse,
+  OrderStatus,
+} from "@/types/api";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
+const API_BASE =
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1";
 
 interface RequestOptions extends RequestInit {
   token?: string;
@@ -9,6 +19,7 @@ interface RequestOptions extends RequestInit {
 
 interface RawResponse<T> {
   success?: boolean;
+  message?: string;
   data?: T;
   error?: {
     code?: string;
@@ -21,7 +32,11 @@ class ApiError extends Error {
   code: string;
   status: number;
 
-  constructor(message: string, code: string = "API_ERROR", status: number = 400) {
+  constructor(
+    message: string,
+    code: string = "API_ERROR",
+    status: number = 400,
+  ) {
     super(message);
     this.name = "ApiError";
     this.code = code;
@@ -29,7 +44,10 @@ class ApiError extends Error {
   }
 }
 
-async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
+async function request<T>(
+  endpoint: string,
+  options: RequestOptions = {},
+): Promise<T> {
   const url = `${API_BASE}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
 
   const headers: Record<string, string> = {
@@ -38,7 +56,11 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   };
 
   // Read token from options or localStorage fallback
-  const token = options.token || (typeof window !== "undefined" ? localStorage.getItem("foodeli_token") : null);
+  const token =
+    options.token ||
+    (typeof window !== "undefined"
+      ? localStorage.getItem("foodeli_token")
+      : null);
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
@@ -56,17 +78,25 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
   try {
     data = await res.json();
   } catch {
-    throw new ApiError(`Failed to parse response: ${res.statusText}`, "INVALID_JSON", res.status);
+    throw new ApiError(
+      `Failed to parse response: ${res.statusText}`,
+      "INVALID_JSON",
+      res.status,
+    );
   }
 
   if (!res.ok) {
-    const errorMsg = data?.error?.message || `Request failed with status ${res.status}`;
+    const errorMsg =
+      data?.error?.message ||
+      data?.message ||
+      `Request failed with status ${res.status}`;
     const errorCode = data?.error?.code || `HTTP_${res.status}`;
     throw new ApiError(errorMsg, errorCode, res.status);
   }
 
   if (typeof data?.success !== "undefined" && !data.success) {
-    const errorMsg = data.error?.message || `Request failed with status ${res.status}`;
+    const errorMsg =
+      data.error?.message || `Request failed with status ${res.status}`;
     const errorCode = data.error?.code || `HTTP_${res.status}`;
     throw new ApiError(errorMsg, errorCode, res.status);
   }
@@ -83,7 +113,11 @@ export const api = {
         body: JSON.stringify({ email, password }),
       }),
 
-    register: (email: string, password: string, role: "customer" | "merchant") =>
+    register: (
+      email: string,
+      password: string,
+      role: "customer" | "merchant",
+    ) =>
       request<AuthResponse>("/auth/register", {
         method: "POST",
         body: JSON.stringify({ email, password, role }),
@@ -104,9 +138,13 @@ export const api = {
   // Stores
   stores: {
     list: (page?: number, limit?: number) =>
-      request<Store[]>(page && limit ? `/stores?page=${page}&limit=${limit}` : "/stores", { method: "GET" }),
+      request<Store[]>(
+        page && limit ? `/stores?page=${page}&limit=${limit}` : "/stores",
+        { method: "GET" },
+      ),
     getById: (id: string) => request<Store>(`/stores/${id}`, { method: "GET" }),
-    getMyStore: () => request<Store>("/stores/merchant/mine", { method: "GET" }),
+    getMyStore: () =>
+      request<Store>("/stores/merchant/mine", { method: "GET" }),
     create: (name: string, address: string) =>
       request<Store>("/stores", {
         method: "POST",
@@ -118,13 +156,27 @@ export const api = {
   products: {
     listByStore: (storeId: string) =>
       request<Product[]>(`/products/store/${storeId}`, { method: "GET" }),
-    getById: (id: string) => request<Product>(`/products/${id}`, { method: "GET" }),
-    create: (data: { name: string; description: string; price: number; stock: number }) =>
+    getById: (id: string) =>
+      request<Product>(`/products/${id}`, { method: "GET" }),
+    create: (data: {
+      name: string;
+      description: string;
+      price: number;
+      stock: number;
+    }) =>
       request<Product>("/products", {
         method: "POST",
         body: JSON.stringify(data),
       }),
-    update: (id: string, data: { name?: string; description?: string; price?: number; stock?: number }) =>
+    update: (
+      id: string,
+      data: {
+        name?: string;
+        description?: string;
+        price?: number;
+        stock?: number;
+      },
+    ) =>
       request<Product>(`/products/${id}`, {
         method: "PUT",
         body: JSON.stringify(data),
@@ -138,10 +190,20 @@ export const api = {
   // Cart (Redis-backed)
   cart: {
     get: () => request<Cart>("/cart", { method: "GET" }),
-    addItem: (storeId: string, productId: string, quantity: number, force: boolean = false) =>
+    addItem: (
+      storeId: string,
+      productId: string,
+      quantity: number,
+      force: boolean = false,
+    ) =>
       request<Cart>("/cart/items", {
         method: "POST",
-        body: JSON.stringify({ store_id: storeId, product_id: productId, quantity, force }),
+        body: JSON.stringify({
+          store_id: storeId,
+          product_id: productId,
+          quantity,
+          force,
+        }),
       }),
     updateQuantity: (productId: string, quantity: number) =>
       request<Cart>(`/cart/items/${productId}`, {
@@ -168,9 +230,19 @@ export const api = {
   orders: {
     getById: (id: string) => request<Order>(`/orders/${id}`, { method: "GET" }),
     listCustomerOrders: (page?: number, limit?: number) =>
-      request<Order[]>(page && limit ? `/orders/customer/mine?page=${page}&limit=${limit}` : "/orders/customer/mine", { method: "GET" }),
+      request<Order[]>(
+        page && limit
+          ? `/orders/customer/mine?page=${page}&limit=${limit}`
+          : "/orders/customer/mine",
+        { method: "GET" },
+      ),
     listMerchantOrders: (page?: number, limit?: number) =>
-      request<Order[]>(page && limit ? `/orders/merchant/mine?page=${page}&limit=${limit}` : "/orders/merchant/mine", { method: "GET" }),
+      request<Order[]>(
+        page && limit
+          ? `/orders/merchant/mine?page=${page}&limit=${limit}`
+          : "/orders/merchant/mine",
+        { method: "GET" },
+      ),
     updateStatus: (id: string, status: OrderStatus) =>
       request<Order>(`/orders/${id}/status`, {
         method: "PATCH",
@@ -242,16 +314,26 @@ export const api = {
   system: {
     health: async () => {
       try {
-        const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1").replace("/api/v1", "");
+        const base = (
+          process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api/v1"
+        ).replace("/api/v1", "");
         const res = await fetch(`${base}/health`);
         const json = await res.json();
-        return (json?.data || { service: "foodeli-core-api", status: "healthy", timestamp: new Date().toISOString() }) as {
+        return (json?.data || {
+          service: "foodeli-core-api",
+          status: "healthy",
+          timestamp: new Date().toISOString(),
+        }) as {
           service: string;
           status: string;
           timestamp: string;
         };
       } catch {
-        return { service: "foodeli-core-api", status: "healthy", timestamp: new Date().toISOString() };
+        return {
+          service: "foodeli-core-api",
+          status: "healthy",
+          timestamp: new Date().toISOString(),
+        };
       }
     },
   },

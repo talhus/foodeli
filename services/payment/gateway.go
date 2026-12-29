@@ -118,10 +118,12 @@ type tyrFintechPayload struct {
 }
 
 type tyrFintechResponse struct {
-	Success       bool   `json:"success"`
-	TransactionID string `json:"transaction_id"`
-	Status        string `json:"status"`
-	FailureReason string `json:"failure_reason,omitempty"`
+	Success       bool                `json:"success"`
+	TransactionID string              `json:"transaction_id"`
+	Status        string              `json:"status"`
+	FailureReason string              `json:"failure_reason,omitempty"`
+	Message       string              `json:"message,omitempty"`
+	Data          *tyrFintechResponse `json:"data,omitempty"`
 }
 
 func (g *TyrFintechGateway) Charge(ctx context.Context, req *ChargeRequest) (*ChargeResponse, error) {
@@ -173,6 +175,10 @@ func (g *TyrFintechGateway) Charge(ctx context.Context, req *ChargeRequest) (*Ch
 		return nil, fmt.Errorf("failed to decode tyrfintech response: %w", err)
 	}
 
+	if tyrResp.Data != nil && tyrResp.TransactionID == "" && !tyrResp.Success {
+		tyrResp = *tyrResp.Data
+	}
+
 	// HTTP 200/201: Success or explicit decline reported in 200 body
 	if resp.StatusCode == http.StatusOK || resp.StatusCode == http.StatusCreated {
 		return &ChargeResponse{
@@ -186,7 +192,11 @@ func (g *TyrFintechGateway) Charge(ctx context.Context, req *ChargeRequest) (*Ch
 	if resp.StatusCode == http.StatusBadRequest || resp.StatusCode == http.StatusPaymentRequired {
 		failureReason := tyrResp.FailureReason
 		if failureReason == "" {
-			failureReason = "Payment declined by issuing bank"
+			if tyrResp.Message != "" {
+				failureReason = tyrResp.Message
+			} else {
+				failureReason = "Payment declined by issuing bank"
+			}
 		}
 		return &ChargeResponse{
 			Success:       false,
@@ -339,4 +349,3 @@ func (m *MultiGateway) CreateCheckoutSession(ctx context.Context, req *GatewayCh
 	}
 	return m.defaultGW.CreateCheckoutSession(ctx, req)
 }
-

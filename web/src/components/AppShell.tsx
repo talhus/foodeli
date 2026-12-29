@@ -10,17 +10,23 @@ import { ConflictModal } from "@/components/ConflictModal";
 import { Toaster } from "sonner";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { initAuth } = useAuthStore();
+  const { initAuth, user } = useAuthStore();
   const { fetchCart } = useCartStore();
 
   // Listen for real-time SSE notifications globally
   useNotifications();
 
   useEffect(() => {
-    initAuth().then(() => {
+    initAuth();
+  }, [initAuth]);
+
+  useEffect(() => {
+    if (user?.id && user.role === "customer") {
       fetchCart();
-    });
-  }, [initAuth, fetchCart]);
+    } else {
+      useCartStore.setState({ cart: null });
+    }
+  }, [user?.id, user?.role, fetchCart]);
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
